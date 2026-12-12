@@ -32,6 +32,7 @@
             $(s.best.cents) + (s.best.kind === "member" ? " (member price)" : ""),
           s.savingsCents
             ? " · save " + $(s.savingsCents) + " (" + s.pct + "%) vs " + s.worst.offer.storeName
+            : s.savingsCents === null ? " · no verified savings comparison"
             : s.ranked.length > 1
             ? " · equal confirmed prices"
             : " · only one confirmed in-stock offer",
@@ -115,7 +116,7 @@
           reply = C.buildReply(cmd, { matches: [] });
         } else {
           const r = cmd.type === "barcode" ? await GS.live.barcode(cmd.arg) : await GS.live.compare(cmd.arg);
-          reply = C.buildReply(cmd, { matches: r.matches, source: "live", asOf: r.fetchedAt });
+          reply = C.buildReply(cmd, { ...r, source: "live", asOf: r.fetchedAt });
         }
       } catch (e) {
         reply = "Live lookup failed: " + e.message;
@@ -821,7 +822,7 @@
           ? "—"
           : h("span", null, $(r.o.memberCents), " ", GS.badge("card needed", "warn")),
         r.o.oldPriceCents == null ? "—" : $(r.o.oldPriceCents),
-        r.o.promotions.join("; ") || "—",
+        [...r.o.promotions, C.evidence(r.o)].join("; "),
         GS.stockBadge(r.o.stock),
         [
           r.markdownSave ? "Save " + $(r.markdownSave) + " vs was-price" : "",

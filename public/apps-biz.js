@@ -441,9 +441,9 @@
               key: C.matchKey(m) + "|" + o.store,
               label: m.name,
               storeName: o.storeName,
-              date: m.asOf.slice(0, 10),
+              date: (o.observedAt || o.fetchedAt || m.asOf).slice(0, 10),
               cents: o.priceCents,
-              src: m.source === "live" ? "AZ Labs live" : "AZ Labs sample",
+              src: m.source === "live" ? C.evidence(o) : "AZ Labs sample",
             }, false);
           }
         }
@@ -691,7 +691,7 @@
         2,
       );
     }
-    function run(data = ctx.data) {
+    function run(data = ctx.data, lookups) {
       const ts = parsed(), bad = ts.filter((t) => t.targetCents == null);
       if (!ts.length) {
         out.replaceChildren(GS.note("Add a target first.", "warn"));
@@ -701,8 +701,13 @@
         out.replaceChildren(GS.note("Fix invalid target prices before checking.", "bad"));
         return;
       }
-      const results = ts.map((t) => ({ t, res: C.evaluateTarget(t, data) })),
+      const results = ts.map((t) => {
+        const lookup = lookups?.get(byKey(t.key)?.name);
+        return { t, res: C.evaluateTarget(t, lookups ? lookup?.matches || [] : data, lookup?.unavailable) };
+      }),
         LBL = {
+          partial: ["Partial results, no alert", "warn"],
+          ambiguous: ["Ambiguous product", "warn"],
           hit: ["Target reached", "ok"],
           above: ["Above target", "warn"],
           no_confirmed_stock: ["No confirmed stock", "warn"],
@@ -722,7 +727,7 @@
             $(t.targetCents),
             res.best ? (res.gapCents > 0 ? "+" : "") + $(res.gapCents) : "—",
             GS.badge(LBL[res.status][0], LBL[res.status][1]),
-            res.match ? GS.stamp(res.match) : "—",
+            res.match ? GS.stamp(res.match) + (res.best ? " · " + C.evidence(res.best.offer) : "") : res.unavailable?.join(", ") || "—",
           ]),
         ),
         h("h3", null, "Draft alert (never sent automatically)"),
@@ -735,13 +740,13 @@
         msg.textContent = "Add a target first.";
         return;
       }
-      let fresh = [];
+      const lookups = new Map();
       out.replaceChildren();
       for (let i = 0; i < names.length; i++) {
         msg.textContent = "Live check " + (i + 1) + " of " + names.length + "…";
         try {
           const r = await GS.live.compare(names[i]);
-          fresh = C.mergeData(fresh, r.matches);
+          lookups.set(names[i], r);
         } catch (e) {
           msg.textContent = "Stopped. " + e.message;
           return;
@@ -749,7 +754,7 @@
       }
       msg.textContent = "Live check done (" + names.length +
         " searches). Matched on exact name and size only.";
-      run(fresh);
+      run([], lookups);
     }
     ctx.rerender = renderTargets;
     renderTargets();

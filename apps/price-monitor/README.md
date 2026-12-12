@@ -31,3 +31,7 @@ See the [integration steps](../../README.md#monitoring) for this starter. Extern
 Each live product comparison uses one request. [Review daily and monthly limits](../../README.md#usage) if traffic is uneven.
 
 The app shares its [browser code](../../public/app.js) and [Node server](../../server.mjs) with the other starters. Deploy from the repository root.
+
+## Reading results
+
+Each target needs an exact name, size and rand target. Only a JSON boolean `member: true` opts into a fixed member price. API results include response time, location, price source, observation and cache metadata where supplied. Partial retailer results and ambiguous matches do not generate alerts. Live checks require confirmed stock from an exact catalogue location and a non-stale cache state. Bundles and unverified conditions are excluded. Offline hits demonstrate the dated snapshot only.
