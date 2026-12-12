@@ -1,0 +1,6 @@
+*
+!public/
+!public/**
+!*.mjs
+!package.json
+!LICENSE

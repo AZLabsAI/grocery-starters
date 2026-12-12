@@ -1,0 +1,13 @@
+{
+  "name": "azlabs-grocery-starters",
+  "version": "1.0.0",
+  "description": "Ten dependency-free starters for the AZ Labs Groceries API",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "lint": "node scripts/check.mjs"
+  }
+}
