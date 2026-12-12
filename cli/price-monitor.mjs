@@ -43,15 +43,15 @@ const targets = raw.map((r, i) => {
     size: C.str(r && r.size, 40),
     targetCents: C.toCents(r && r.target),
     store: r && r.store ? String(r.store) : "",
-    member: !!(r && r.member),
+    member: r?.member === true,
   };
-  if (!t.name || t.targetCents == null) {
-    fail("Target " + (i + 1) + ' needs a name and a valid "target" in rand.');
+  if (!t.name || !t.size || t.targetCents == null || (r.member != null && typeof r.member !== "boolean")) {
+    fail("Target " + (i + 1) + ' needs name, size, a valid "target" in rand and an optional boolean member.');
   }
   return Object.assign(t, { key: C.matchKey(t) });
 });
 
-let data = C.loadSamples(globalThis.SAMPLES), source = "sample data, " + C.formatDate(C.SNAPSHOT.date);
+const samples = C.loadSamples(globalThis.SAMPLES), lookups = new Map();
 if (live) {
   const key = process.env.AZLABS_API_KEY;
   if (!key) fail("--live requires AZLABS_API_KEY in the environment.");
@@ -63,10 +63,9 @@ if (live) {
     );
   }
   const up = createUpstream({ apiKey: key, plan: (process.env.AZLABS_PLAN || "free").toLowerCase() });
-  data = [];
   for (const n of names) {
     try {
-      data = C.mergeData(data, C.normalizeCompare(await up.compare(n)).matches);
+      lookups.set(n, C.normalizeCompare(await up.compare(n)));
     } catch (e) {
       if (e.status === 429) {
         fail(
@@ -79,14 +78,23 @@ if (live) {
       fail("Live lookup failed (" + (e.code || "error") + "). No alert produced.");
     }
   }
-  source = "live AZ Labs data";
 }
 
-const results = targets.map((t) => ({ t, res: C.evaluateTarget(t, data) }));
+const results = targets.map((t) => {
+  const lookup = lookups.get(t.name);
+  const res = C.evaluateTarget(t, live ? lookup.matches : samples, lookup?.unavailable);
+  return { t, res, lookup };
+});
 if (asJson) {
   console.log(
     JSON.stringify(
-      results.map(({ t, res }) => ({
+      results.map(({ t, res, lookup }) => ({
+        source: live ? "api" : "sample",
+        area: lookup?.area ?? C.SNAPSHOT.area,
+        asOf: lookup?.fetchedAt ?? C.SNAPSHOT.date,
+        unavailable: lookup?.unavailable ?? [],
+        priceKind: res.best?.kind ?? null,
+        evidence: res.best?.offer ?? null,
         name: t.name,
         status: res.status,
         bestCents: res.best ? res.best.cents : null,
@@ -98,14 +106,15 @@ if (asJson) {
     ),
   );
 } else {
-  console.log("Price check · " + source + " · Western Cape · ZAR");
+  console.log("Price check · " + (live ? "AZ Labs API" : "sample " + C.SNAPSHOT.date) + " · Western Cape · ZAR");
   for (const { t, res } of results) {
     console.log(
       "- " + t.name + ": " +
         (res.best
           ? C.formatZAR(res.best.cents) + " at " + res.best.offer.storeName + " vs target " +
             C.formatZAR(t.targetCents) + " → " + res.status
-          : res.status),
+          : res.status) + (res.unavailable?.length ? " · unavailable " + res.unavailable.join(", ") : "") +
+        (res.best ? " · " + res.best.kind + " · " + C.evidence(res.best.offer) : ""),
     );
   }
   console.log("\n" + C.draftAlert(results) + "\n(Draft only. This tool never sends alerts.)");

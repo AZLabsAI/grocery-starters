@@ -133,7 +133,7 @@ async function whatsappReply(text) {
   try {
     const raw = cmd.type === "barcode" ? await upstream.barcode(cmd.arg) : await upstream.compare(cmd.arg);
     const n = Core.normalizeCompare(raw);
-    return Core.buildReply(cmd, { matches: n.matches, source: "live", asOf: n.fetchedAt });
+    return Core.buildReply(cmd, { ...n, source: "live", asOf: n.fetchedAt });
   } catch (e) {
     return e.status === 404
       ? "No live match found. Try a shorter name."

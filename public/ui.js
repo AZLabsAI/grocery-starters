@@ -59,8 +59,8 @@
       ),
     );
   GS.stamp = (m) =>
-    (m.source === "live" ? "Live · " + C.formatDateTime(m.asOf) : "Sample · " + C.formatDate(m.asOf)) +
-    " · Western Cape, ZAR";
+    (m.source === "live" ? "API response · " + C.formatDateTime(m.asOf) : "Sample · " + C.formatDate(m.asOf)) +
+    " · " + (m.area || C.SNAPSHOT.area) + ", ZAR" + (m.unavailable?.length ? " · Partial, unavailable: " + m.unavailable.join(", ") : "");
   GS.baseData = () => C.loadSamples(globalThis.SAMPLES);
   const TONE = { in_stock: "ok", out_of_stock: "bad", unknown: "warn" };
   GS.stockBadge = (s) => GS.badge(C.STOCK_LABEL[s], TONE[s]);
@@ -74,7 +74,7 @@
         o.priceCents == null ? "—" : C.formatZAR(o.priceCents),
         o.memberCents == null ? "—" : C.formatZAR(o.memberCents) + " (card)",
         GS.stockBadge(o.stock),
-        o.promotions.join("; ") || "—",
+        [...o.promotions, C.evidence(o)].join("; "),
         up ? C.formatZAR(up.cents) + " / " + up.per : "—",
       ];
     });
@@ -83,7 +83,7 @@
       "Shelf price",
       "Member price",
       "Stock",
-      "Promotions",
+      "Terms and source",
       "Unit price",
     ], rows);
   };

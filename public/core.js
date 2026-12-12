@@ -90,11 +90,37 @@
 
   // ---- normalisation / validation ----
   const num = (v) => (typeof v === "number" ? toCents(v) : null);
-  function normalizeOffer(o) {
+  const choice = (value, options) => options.includes(value) ? value : "unknown";
+  function normalizeOffer(o, context = {}) {
     if (!o || typeof o !== "object") return null;
     const store = str(o.store, 40).toLowerCase();
     if (!store) return null;
+    const sample = context.source === "sample";
+    const sourceKind = sample ? "sample" : choice(o.sourceKind, ["sample", "observation", "catalogue", "promotion"]);
+    const location = context.locations?.[store];
+    const locationStatus = choice(o.locationStatus || context.locationStatus?.[store] ||
+      (location?.exact === true ? "exact" : location?.exact === false ? "reference" : ""), ["exact", "reference", "unsupported"]);
+    const terms = o.offerTerms || {};
+    const offerTerms = {
+      validFrom: str(terms.validFrom, 40),
+      validTo: str(terms.validTo, 40),
+      minimumQuantity: Number.isInteger(terms.minimumQuantity) ? terms.minimumQuantity : null,
+      bundlePrice: typeof terms.bundlePrice === "number" ? terms.bundlePrice : null,
+      requiresMembership: terms.requiresMembership === true,
+      conditions: Array.isArray(terms.conditions) ? terms.conditions.slice(0, 6).map((x) => str(x, 100)) : [],
+    };
+    const unverified = !sample && (sourceKind === "observation" || sourceKind === "promotion" ||
+      sourceKind === "sample" || o.cacheStatus === "stale" || locationStatus === "unsupported" ||
+      locationStatus === "reference" || o.inStock === false);
     return {
+      sourceKind,
+      observedAt: sample ? SNAPSHOT.date : str(o.observedAt || o.priceObservedAt, 40) || null,
+      fetchedAt: str(o.fetchedAt, 40) || null,
+      cacheStatus: choice(o.cacheStatus, ["miss", "cached", "stale"]),
+      cacheAgeSeconds: Number.isFinite(o.cacheAgeSeconds) && o.cacheAgeSeconds >= 0 ? o.cacheAgeSeconds : null,
+      priceLocation: str(o.priceLocation || location?.label || context.pricedAt?.[store], 100),
+      locationStatus,
+      offerTerms,
       store,
       storeName: str(o.storeName, 60) || STORE_NAMES[store] || store,
       productId: str(String(o.productId == null ? "" : o.productId), 80),
@@ -103,7 +129,7 @@
       priceCents: num(o.price),
       oldPriceCents: num(o.oldPrice),
       memberCents: num(o.memberPrice),
-      stock: STOCK.includes(o.stockState) ? o.stockState : "unknown",
+      stock: unverified && o.stockState === "in_stock" ? "unknown" : choice(o.stockState, STOCK),
       promotions: Array.isArray(o.promotions)
         ? o.promotions.map((p) => str(p, 200)).filter(Boolean).slice(0, 10)
         : [],
@@ -120,10 +146,12 @@
       size,
       categoryMatch: m.categoryMatch === true,
       barcode: /^\d{8,14}$/.test(m.barcode || "") ? m.barcode : null,
-      offers: (Array.isArray(m.offers) ? m.offers : []).slice(0, 12).map(normalizeOffer)
+      offers: (Array.isArray(m.offers) ? m.offers : []).slice(0, 12).map((o) => normalizeOffer(o, meta))
         .filter((o) => o && (!parseSize(size) || !parseSize(o.size) || sameSize(o.size, size))),
       cheapestStores: list(m.cheapestStores),
       lowestPriceStores: list(m.lowestPriceStores),
+      area: meta?.area || (meta?.source === "live" ? "area unknown" : SNAPSHOT.area),
+      unavailable: meta?.unavailable || [],
       source: (meta && meta.source) || "sample",
       asOf: (meta && meta.asOf) || SNAPSHOT.date,
     };
@@ -136,14 +164,17 @@
     const t = Date.parse(raw.fetchedAt);
     if (!Number.isFinite(t)) throw new Error("bad_shape");
     const fetchedAt = new Date(t).toISOString();
+    if ((raw.country && raw.country !== "ZA") || (raw.currency && raw.currency !== "ZAR")) throw new Error("bad_market");
+    const area = str(raw.area || raw.region, 60) || "area unknown";
+    const unavailable = raw.errors && typeof raw.errors === "object"
+      ? Object.keys(raw.errors).slice(0, 10).map((k) => str(k, 40)) : [];
     const out = {
+      area,
       query: str(raw.query, 100),
       fetchedAt,
-      matches: raw.matches.slice(0, 25).map((m) => normalizeMatch(m, { source: "live", asOf: fetchedAt }))
+      matches: raw.matches.slice(0, 25).map((m) => normalizeMatch(m, { ...raw, area, unavailable, source: "live", asOf: fetchedAt }))
         .filter(Boolean),
-      unavailable: raw.errors && typeof raw.errors === "object"
-        ? Object.keys(raw.errors).slice(0, 10).map((k) => str(k, 40))
-        : [],
+      unavailable,
     };
     if ("found" in raw) {
       if (typeof raw.found !== "boolean") throw new Error("bad_shape");
@@ -162,6 +193,7 @@
   function toWire(n) {
     const r = (c) => (c == null ? null : c / 100);
     const w = {
+      area: n.area,
       query: n.query,
       fetchedAt: n.fetchedAt,
       matches: n.matches.map((m) => ({
@@ -170,6 +202,14 @@
         cheapestStores: m.cheapestStores,
         lowestPriceStores: m.lowestPriceStores,
         offers: m.offers.map((o) => ({
+          sourceKind: o.sourceKind,
+          observedAt: o.observedAt,
+          fetchedAt: o.fetchedAt,
+          cacheStatus: o.cacheStatus,
+          cacheAgeSeconds: o.cacheAgeSeconds,
+          priceLocation: o.priceLocation,
+          locationStatus: o.locationStatus,
+          offerTerms: o.offerTerms,
           store: o.store,
           storeName: o.storeName,
           productId: o.productId,
@@ -211,11 +251,26 @@
   }
 
   // ---- offers ----
+  function evidence(o) {
+    const terms = o.offerTerms || {};
+    return [o.sourceKind, o.observedAt && "observed " + o.observedAt, o.fetchedAt && "fetched " + o.fetchedAt,
+      o.cacheStatus !== "unknown" && o.cacheStatus + (o.cacheAgeSeconds == null ? "" : " " + o.cacheAgeSeconds + "s"),
+      o.priceLocation, o.locationStatus !== "unknown" && o.locationStatus,
+      terms.requiresMembership && "membership required", terms.minimumQuantity > 1 && "min " + terms.minimumQuantity,
+      terms.bundlePrice != null && "bundle " + formatZAR(toCents(terms.bundlePrice)),
+      terms.validFrom && "from " + terms.validFrom, terms.validTo && "until " + terms.validTo, ...(terms.conditions || [])]
+      .filter(Boolean).join(" · ");
+  }
   function buyable(o, member) {
-    if (o.stock !== "in_stock") return null;
+    const terms = o.offerTerms || {};
+    const today = new Date().toISOString().slice(0, 10);
+    if (o.stock !== "in_stock" || terms.minimumQuantity > 1 || terms.bundlePrice != null ||
+      terms.conditions?.length || (terms.requiresMembership && !member) ||
+      (terms.validTo && terms.validTo.slice(0, 10) < today) ||
+      (terms.validFrom && terms.validFrom.slice(0, 10) > today)) return null;
     const shelf = o.priceCents, mem = member ? o.memberCents : null;
     if (mem != null && (shelf == null || mem < shelf)) return { cents: mem, kind: "member" };
-    return shelf != null ? { cents: shelf, kind: "shelf" } : null;
+    return shelf != null ? { cents: shelf, kind: terms.requiresMembership ? "member" : "shelf" } : null;
   }
   function rankOffers(match, opts) {
     const member = !!(opts && opts.member);
@@ -239,7 +294,8 @@
         : "No price",
     }));
     const best = ranked[0] || null, worst = ranked[ranked.length - 1] || null;
-    const savingsCents = best && ranked.length > 1 ? worst.cents - best.cents : 0;
+    const savingsCents = match.unavailable?.length || match.categoryMatch
+      ? null : best && ranked.length > 1 ? worst.cents - best.cents : 0;
     return {
       ranked,
       excluded,
@@ -350,8 +406,9 @@
         }
         if (o.promotions.length) types.push("promo");
         if (!types.length) continue;
-        const md = types.includes("markdown") ? o.oldPriceCents - o.priceCents : null;
-        const mem = o.memberCents != null && o.priceCents != null && o.memberCents < o.priceCents
+        const comparable = !m.unavailable?.length && !!buyable(o, false);
+        const md = comparable && types.includes("markdown") ? o.oldPriceCents - o.priceCents : null;
+        const mem = comparable && o.memberCents != null && o.priceCents != null && o.memberCents < o.priceCents
           ? o.priceCents - o.memberCents
           : null;
         rows.push({ m, o, types, markdownSave: md, memberSave: mem, sortKey: Math.max(md || 0, mem || 0) });
@@ -398,12 +455,17 @@
   }
 
   // ---- monitor ----
-  function evaluateTarget(t, data) {
-    const m = data.find((x) => matchKey(x) === t.key);
+  function evaluateTarget(t, data, unavailable = []) {
+    const matches = data.filter((x) => matchKey(x) === t.key);
+    const m = matches[0];
+    if (unavailable.length || m?.unavailable?.length) return { status: "partial", match: m, unavailable: unavailable.length ? unavailable : m.unavailable };
+    if (matches.length > 1 || m?.categoryMatch) return { status: "ambiguous", match: m };
     if (!m) return { status: "not_found" };
     const offers = m.offers.filter((o) => !t.store || o.store === t.store);
     if (!offers.length) return { status: "store_not_listed", match: m };
-    const r = rankOffers({ offers }, { member: t.member })[0];
+    const r = rankOffers({ offers: offers.filter((o) => m.source !== "live" ||
+      (o.sourceKind === "catalogue" && o.locationStatus === "exact" && ["miss", "cached"].includes(o.cacheStatus))) },
+      { member: t.member === true })[0];
     if (!r) return { status: "no_confirmed_stock", match: m };
     return {
       status: r.cents <= t.targetCents ? "hit" : "above",
@@ -414,13 +476,14 @@
   }
   function draftAlert(results) {
     const hits = results.filter((r) => r.res.status === "hit");
-    if (!hits.length) return "No targets reached. Nothing to report.";
+    if (!hits.length) return results.some(({ res }) => res.status !== "above")
+      ? "Some targets could not be verified. No alert drafted." : "No targets reached. Nothing to report.";
     return ["Draft alert · Western Cape · Check prices in store"].concat(
       hits.map(({ t, res }) =>
         "• " + res.match.name + " · " + formatZAR(res.best.cents) + " at " + res.best.offer.storeName +
         (res.best.kind === "member" ? " (member price)" : "") + " · target " + formatZAR(t.targetCents) +
         " · " + (res.match.source === "live"
-          ? "live " + formatDateTime(res.match.asOf)
+          ? "API " + formatDateTime(res.match.asOf) + " · " + evidence(res.best.offer)
           : "sample " + formatDate(res.match.asOf))
       ),
     ).join("\n");
@@ -586,9 +649,11 @@
       if (!g.valid) return "That barcode is not valid. " + g.reason;
     }
     const stamp = r.source === "live"
-      ? "Live, " + formatDateTime(r.asOf)
+      ? "API response, " + formatDateTime(r.asOf) + " · " + r.area +
+        (r.unavailable?.length ? " · Partial, unavailable: " + r.unavailable.join(", ") : "")
       : "Sample data, " + formatDate(r.asOf);
     if (!r.matches || !r.matches.length) {
+      if (r.unavailable?.length) return "No verified result. " + stamp;
       return 'No products found for "' + cmd.arg + '" (' + stamp + "). Try a shorter name.";
     }
     const blocks = r.matches.slice(0, 3).map((m) => {
@@ -601,14 +666,14 @@
       const lines = m.offers.map((o) =>
         "• " + o.storeName + ": " + (o.priceCents == null ? "no shelf price" : formatZAR(o.priceCents)) +
         (o.memberCents != null ? " (member card " + formatZAR(o.memberCents) + ")" : "") + " — " +
-        STOCK_LABEL[o.stock]
+        STOCK_LABEL[o.stock] + " · " + evidence(o)
       );
       return [head].concat(lines).join("\n");
     });
     const extra = cmd.type === "barcode" && r.source !== "live"
       ? "\nSample barcodes illustrate an index match. Use live lookup to verify retailer codes."
       : "";
-    const footer = "\n\n" + stamp + " · Western Cape · ZAR. Check in store." + extra;
+    const footer = "\n\n" + stamp + (r.source === "live" ? "" : " · Western Cape") + " · ZAR. Check in store." + extra;
     return blocks.join("\n\n").slice(0, 1500 - footer.length) + footer;
   }
 
@@ -629,6 +694,7 @@
     parseSize,
     sameSize,
     unitPrice,
+    evidence,
     normalizeOffer,
     normalizeMatch,
     loadSamples,

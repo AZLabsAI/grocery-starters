@@ -79,7 +79,7 @@ for (const live of ["0", "1"]) {
     assert.equal(reply.status, 200);
     const xml = await reply.text();
     assert.match(xml, /<Response><Message>.*Koo Baked Beans/s);
-    assert.match(xml, live === "0" ? /Sample data/ : /Live, /);
+    assert.match(xml, live === "0" ? /Sample data/ : /API response, /);
     body.set("Body", "tampered");
     assert.equal((await call(endpoint, signed)).status, 403);
   });
