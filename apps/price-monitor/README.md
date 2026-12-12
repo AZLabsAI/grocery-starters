@@ -4,7 +4,7 @@ Set target prices, simulate checks in the browser or schedule the CLI. Drafts al
 
 ## Try it locally
 
-Allow about 6 minutes with Git and Node.js 22 or newer installed. No packages or keys are required.
+Allow about 6 minutes with Node.js 22 or newer. No packages or keys are required. If you downloaded the ZIP, extract it, open the folder containing `server.mjs` and run only the final command.
 
 ```sh
 git clone https://github.com/AZLabsAI/grocery-starters.git
@@ -26,7 +26,7 @@ See the [integration steps](../../README.md#monitoring) for this starter. Extern
 
 ## Example monthly usage
 
-**Starter** covers this example of **1,200 requests per month**. 40 targets checked live once a day times 30 days, one request per distinct product
+**Starter** covers this example of **1,200 requests per month**. 40 targets checked live once a day times 30 days, one request per distinct product.
 
 Each live product comparison uses one request. [Review daily and monthly limits](../../README.md#usage) if traffic is uneven.
 

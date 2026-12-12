@@ -4,7 +4,7 @@ Set a budget, build an itemised list with quantities and see the remainder or ov
 
 ## Try it locally
 
-Allow about 3 minutes with Git and Node.js 22 or newer installed. No packages or keys are required.
+Allow about 3 minutes with Node.js 22 or newer. No packages or keys are required. If you downloaded the ZIP, extract it, open the folder containing `server.mjs` and run only the final command.
 
 ```sh
 git clone https://github.com/AZLabsAI/grocery-starters.git
@@ -24,7 +24,9 @@ Configure `AZLABS_API_KEY` and the separate app password on the server. Follow t
 
 ## Example monthly usage
 
-**Free** covers this example of **80 requests per month**. 20 live item lookups a week times 4 weeks, one request per lookup
+**Free** covers this example of **80 requests per month**. 20 live item lookups a week times 4 weeks, one request per lookup.
+
+For a larger workload, choose **Starter**. Checking 20 products a day for 30 days uses 600 requests. That fits Free's 50 per day but exceeds its 250 per month. Starter covers up to 1,000 daily and 25,000 monthly requests.
 
 Each live product comparison uses one request. [Review daily and monthly limits](../../README.md#usage) if traffic is uneven.
 

@@ -4,7 +4,7 @@ Type, upload or scan a barcode with the native BarcodeDetector, check the GS1 ch
 
 ## Try it locally
 
-Allow about 4 minutes with Git and Node.js 22 or newer installed. No packages or keys are required.
+Allow about 4 minutes with Node.js 22 or newer. No packages or keys are required. If you downloaded the ZIP, extract it, open the folder containing `server.mjs` and run only the final command.
 
 ```sh
 git clone https://github.com/AZLabsAI/grocery-starters.git
@@ -24,7 +24,7 @@ Configure `AZLABS_API_KEY` and the separate app password on the server. Follow t
 
 ## Example monthly usage
 
-**Starter** covers this example of **450 requests per month**. 15 live barcode lookups a day times 30 days, one request per lookup
+**Starter** covers this example of **450 requests per month**. 15 live barcode lookups a day times 30 days, one request per lookup.
 
 Each live barcode lookup uses one request. [Review daily and monthly limits](../../README.md#usage) if traffic is uneven.
 

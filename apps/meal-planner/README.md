@@ -4,7 +4,7 @@ Plan meals from priced recipes. Use the offline calculator or let a local Ollama
 
 ## Try it locally
 
-Allow about 7 minutes with Git and Node.js 22 or newer installed. No packages or keys are required.
+Allow about 7 minutes with Node.js 22 or newer. No packages or keys are required. If you downloaded the ZIP, extract it, open the folder containing `server.mjs` and run only the final command.
 
 ```sh
 git clone https://github.com/AZLabsAI/grocery-starters.git
@@ -26,7 +26,9 @@ See the [integration steps](../../README.md#ai) for this starter. External accou
 
 ## Example monthly usage
 
-**Free** covers this example of **150 requests per month**. 5 ingredients refreshed daily for 30 days. Local AI selections use no AZ Labs requests
+**Free** covers this example of **150 requests per month**. 5 ingredients refreshed daily for 30 days. Local AI selections use no AZ Labs requests.
+
+For a larger workload, choose **Starter**. Checking 20 products a day for 30 days uses 600 requests. That fits Free's 50 per day but exceeds its 250 per month. Starter covers up to 1,000 daily and 25,000 monthly requests.
 
 Each live product comparison uses one request. [Review daily and monthly limits](../../README.md#usage) if traffic is uneven.
 

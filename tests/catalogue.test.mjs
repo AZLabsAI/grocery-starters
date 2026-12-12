@@ -5,8 +5,16 @@ import { runInNewContext } from "node:vm";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const slugs = [
-  "price-comparison", "whatsapp-assistant", "personal-budget", "ingredient-costs", "competitor-pricing",
-  "inflation-tracker", "meal-planner", "barcode-scanner", "deal-finder", "price-monitor",
+  "price-comparison",
+  "whatsapp-assistant",
+  "personal-budget",
+  "ingredient-costs",
+  "competitor-pricing",
+  "inflation-tracker",
+  "meal-planner",
+  "barcode-scanner",
+  "deal-finder",
+  "price-monitor",
 ];
 const limits = { Free: 250, Starter: 25_000, Pro: 150_000 };
 

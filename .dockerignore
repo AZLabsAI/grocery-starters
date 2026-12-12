@@ -1,6 +1,10 @@
 *
 !public/
 !public/**
+!server/
+!server/**
+!cli/
+!cli/**
 !*.mjs
 !package.json
 !LICENSE

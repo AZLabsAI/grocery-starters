@@ -4,7 +4,7 @@ Filter real promotions with their published conditions and keep member prices se
 
 ## Try it locally
 
-Allow about 4 minutes with Git and Node.js 22 or newer installed. No packages or keys are required.
+Allow about 4 minutes with Node.js 22 or newer. No packages or keys are required. If you downloaded the ZIP, extract it, open the folder containing `server.mjs` and run only the final command.
 
 ```sh
 git clone https://github.com/AZLabsAI/grocery-starters.git
@@ -24,7 +24,7 @@ Configure `AZLABS_API_KEY` and the separate app password on the server. Follow t
 
 ## Example monthly usage
 
-**Starter** covers this example of **300 requests per month**. 10 tracked products refreshed live once a day times 30 days, one request per product
+**Starter** covers this example of **300 requests per month**. 10 tracked products refreshed live once a day times 30 days, one request per product.
 
 Each live product comparison uses one request. [Review daily and monthly limits](../../README.md#usage) if traffic is uneven.
 

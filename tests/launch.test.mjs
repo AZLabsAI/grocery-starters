@@ -11,7 +11,9 @@ const manifest = JSON.parse(readFileSync(new URL("../public/manifest.json", impo
 for (const { slug } of manifest) {
   test(`run ${slug} without credentials or package installation`, { timeout: 7000 }, async (t) => {
     const server = spawn(process.execPath, [`apps/${slug}/start.mjs`], {
-      cwd: root, env: { PORT: "0", HOST: "127.0.0.1" }, stdio: ["ignore", "pipe", "pipe"],
+      cwd: root,
+      env: { PORT: "0", HOST: "127.0.0.1" },
+      stdio: ["ignore", "pipe", "pipe"],
     });
     t.after(async () => {
       if (server.exitCode === null && server.signalCode === null) {
@@ -27,7 +29,9 @@ for (const { slug } of manifest) {
         const url = log.match(/http:\/\/(?:127\.0\.0\.1|localhost):(\d+)/);
         if (url) resolve(`http://127.0.0.1:${url[1]}/`);
       });
-      server.stderr.on("data", (chunk) => { log += chunk; });
+      server.stderr.on("data", (chunk) => {
+        log += chunk;
+      });
       server.once("exit", (code) => reject(new Error(`Server exited ${code} before listening. ${log}`)));
       server.once("error", reject);
     });
