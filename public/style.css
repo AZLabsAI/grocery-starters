@@ -45,6 +45,18 @@ td button {
 .btn {
   max-width: 100%;
 }
+.brand-header {
+  display: flex;
+  gap: .75rem;
+  align-items: flex-start;
+  margin-bottom: .35rem;
+}
+.brand-logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+}
 h1 {
   font-size: 1.4rem;
   margin: .2rem 0;

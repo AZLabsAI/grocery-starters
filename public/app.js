@@ -29,14 +29,25 @@
     };
     const head = h(
       "header",
-      null,
-      h("h1", null, spec.title),
-      h("p", null, spec.description),
+      { class: "brand-header" },
+      h("img", {
+        class: "brand-logo",
+        src: "azlabs-logo.png",
+        alt: "AZ Labs",
+        width: 48,
+        height: 48,
+      }),
       h(
-        "p",
-        { class: "muted" },
-        "For " + spec.audience + " · Plan: " + spec.plan + " · ~" + spec.monthlyRequests +
-          " requests/month · " + (GS.live.available() ? "live data enabled" : "offline sample data"),
+        "div",
+        null,
+        h("h1", null, spec.title),
+        h("p", null, spec.description),
+        h(
+          "p",
+          { class: "muted" },
+          "For " + spec.audience + " · Plan: " + spec.plan + " · ~" + spec.monthlyRequests +
+            " requests/month · " + (GS.live.available() ? "live data enabled" : "offline sample data"),
+        ),
       ),
     );
     let body;

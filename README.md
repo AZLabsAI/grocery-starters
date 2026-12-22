@@ -1,3 +1,9 @@
+<p>
+  <a href="https://azlabs.ai/products/grocery-api">
+    <img src="https://azlabs.ai/brand/cobalt/full-round-312.png" alt="AZ Labs" width="72" height="72" />
+  </a>
+</p>
+
 # AZ Labs grocery starters
 
 Run ten small grocery apps with one Node.js server. Each app opens with a saved South African price example. You can try the full interface without a key, package installation or API usage.
