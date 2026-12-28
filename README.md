@@ -102,9 +102,13 @@ The [AZ Labs SA Grocery Basket Index for 30 November 2026](https://azlabs.ai/dat
 
 To reproduce the samples, download the linked JSON and run `node scripts/make-samples.mjs /path/to/2026-11-30.json`. The script selects 13 products and preserves the published stock states and promotions. Illustrative barcode examples use branded products with a matching Woolworths catalogue ID. The index alone cannot verify an individual barcode at every store.
 
-## Related projects
+## Related projects & South Africa resources
 
 See the [Groceries SDK](https://github.com/AZLabsAI/groceries-sdk) for more integrations. The [Next.js comparison site](https://github.com/AZLabsAI/sa-price-comparator-starter), [basket planner](https://github.com/AZLabsAI/sa-meal-planner-basket-starter) and [mobile barcode scanner](https://github.com/AZLabsAI/sa-barcode-scanner-starter) are separate starters.
+
+- [AZ Labs Grocery Datasets](https://azlabs.ai/groceries/datasets) — downloadable basket snapshots and open datasets
+- [South Africa Grocery Price API](https://azlabs.co.za/products/grocery-api/za) — live ZAR pricing across South African retailers
+- [South Africa Grocery Basket Index](https://azlabs.co.za/groceries/basket-index/za) — tracked South African staple basket prices
 
 ## Licence
 
